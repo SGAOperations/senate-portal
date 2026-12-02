@@ -122,6 +122,29 @@ export const AttendanceService = {
     });
   },
 
+  async checkInWithCode(
+    meetingId: string,
+    userId: string,
+    code: string,
+    now: Date = new Date(),
+  ) {
+    const meeting = await prisma.meeting.findFirst({
+      where: {
+        meetingId,
+        deletedAt: null,
+        checkInCode: code,
+        checkInCodeExpiresAt: { gt: now },
+      },
+      select: { meetingId: true },
+    });
+    if (!meeting) return null;
+    return AttendanceService.upsertAttendance(
+      userId,
+      meetingId,
+      AttendanceStatus.PRESENT,
+    );
+  },
+
   // Delete an attendance record
   async deleteAttendance(attendanceId: string) {
     return prisma.attendance.delete({

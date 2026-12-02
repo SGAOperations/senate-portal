@@ -2,6 +2,7 @@ import { prisma } from '@/server/db/prisma';
 import { MeetingType } from '@/generated/prisma';
 import type { CreateMeetingInput } from '@/types';
 import { SemesterService } from '@/server/modules/semester/semester.service';
+import { CHECK_IN_CODE_TTL_MS, generateCheckInCode } from './check-in-code';
 import {
   formatMeetingDateInput,
   formatMeetingTimeInput,
@@ -227,6 +228,51 @@ export const MeetingService = {
     return prisma.meeting.delete({
       where: { meetingId },
     });
+  },
+
+  async getCheckInCode(meetingId: string, now: Date = new Date()) {
+    const select = { checkInCode: true, checkInCodeExpiresAt: true };
+    const meeting = await prisma.meeting.findFirst({
+      where: { meetingId, deletedAt: null },
+      select,
+    });
+    if (
+      !meeting?.checkInCode ||
+      !meeting.checkInCodeExpiresAt ||
+      meeting.checkInCodeExpiresAt > now
+    ) {
+      return meeting;
+    }
+
+    await prisma.meeting.updateMany({
+      where: { meetingId, deletedAt: null, checkInCode: meeting.checkInCode },
+      data: {
+        checkInCode: generateCheckInCode(),
+        checkInCodeExpiresAt: new Date(now.getTime() + CHECK_IN_CODE_TTL_MS),
+      },
+    });
+    return prisma.meeting.findFirst({
+      where: { meetingId, deletedAt: null },
+      select,
+    });
+  },
+
+  async rotateCheckInCode(meetingId: string, now: Date = new Date()) {
+    const checkInCode = generateCheckInCode();
+    const checkInCodeExpiresAt = new Date(now.getTime() + CHECK_IN_CODE_TTL_MS);
+    const { count } = await prisma.meeting.updateMany({
+      where: { meetingId, deletedAt: null },
+      data: { checkInCode, checkInCodeExpiresAt },
+    });
+    return count > 0 ? { checkInCode, checkInCodeExpiresAt } : null;
+  },
+
+  async closeCheckIn(meetingId: string) {
+    const { count } = await prisma.meeting.updateMany({
+      where: { meetingId, deletedAt: null },
+      data: { checkInCode: null, checkInCodeExpiresAt: null },
+    });
+    return count > 0;
   },
 
   async softDeleteMeeting(meetingId: string) {
