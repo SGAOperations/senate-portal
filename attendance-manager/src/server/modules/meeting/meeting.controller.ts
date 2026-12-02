@@ -93,6 +93,30 @@ export const MeetingController = {
     }
   },
 
+  async getCheckInCode(params: { meetingId: string }) {
+    const meeting = await MeetingService.getCheckInCode(params.meetingId);
+    if (!meeting) {
+      return NextResponse.json({ error: 'Meeting not found' }, { status: 404 });
+    }
+    return NextResponse.json(meeting);
+  },
+
+  async rotateCheckInCode(params: { meetingId: string }) {
+    const rotated = await MeetingService.rotateCheckInCode(params.meetingId);
+    if (!rotated) {
+      return NextResponse.json({ error: 'Meeting not found' }, { status: 404 });
+    }
+    return NextResponse.json(rotated);
+  },
+
+  async closeCheckIn(params: { meetingId: string }) {
+    const closed = await MeetingService.closeCheckIn(params.meetingId);
+    if (!closed) {
+      return NextResponse.json({ error: 'Meeting not found' }, { status: 404 });
+    }
+    return NextResponse.json({ checkInCode: null, checkInCodeExpiresAt: null });
+  },
+
   async deleteMeeting(params: { meetingId: string }) {
     await MeetingService.softDeleteMeeting(params.meetingId);
 

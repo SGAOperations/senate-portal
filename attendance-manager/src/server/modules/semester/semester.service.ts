@@ -1,8 +1,8 @@
-import { prisma } from '@/server/db/prisma';
-import { Prisma, Term } from '@/generated/prisma';
+import { prisma, type PrismaTransactionClient } from '@/server/db/prisma';
+import { Term } from '@/generated/prisma';
 import { formatMeetingDateInput } from '@/lib/datetime/meeting-date-time';
 
-type Db = Prisma.TransactionClient;
+type Db = PrismaTransactionClient;
 
 export class SemesterNotFoundError extends Error {}
 export class SemesterDateRangeError extends Error {}

@@ -1,4 +1,9 @@
+import { NextResponse } from 'next/server';
 import { AttendanceService } from './attendance.service';
+import {
+  CHECK_IN_CODE_LENGTH,
+  normalizeCheckInCode,
+} from '@/server/modules/meeting/check-in-code';
 
 const ALLOWED_STATUSES = [
   'PRESENT',
@@ -104,6 +109,30 @@ export const AttendanceController = {
     }
 
     return AttendanceService.updateAttendance(attendanceId, updateData);
+  },
+
+  async checkInWithCode(request: Request, meetingId: string, userId: string) {
+    const body = await request.json().catch(() => null);
+    const code = normalizeCheckInCode(body?.code);
+    if (!code) {
+      return NextResponse.json(
+        { error: `Enter the ${CHECK_IN_CODE_LENGTH}-character check-in code` },
+        { status: 400 },
+      );
+    }
+
+    const attendance = await AttendanceService.checkInWithCode(
+      meetingId,
+      userId,
+      code,
+    );
+    if (!attendance) {
+      return NextResponse.json(
+        { error: 'That code is wrong or has expired. Try the current code.' },
+        { status: 400 },
+      );
+    }
+    return NextResponse.json({ status: attendance.status });
   },
 
   async deleteAttendance(attendanceId: string) {

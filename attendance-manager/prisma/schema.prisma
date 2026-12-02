@@ -40,6 +40,8 @@ model Meeting {
   votingEvents VotingEvent[]
   deletedAt      DateTime?
   updatedAt      DateTime?
+  checkInCode    String?
+  checkInCodeExpiresAt DateTime? @db.Timestamptz(3)
 
   @@index([semesterId])
 }
